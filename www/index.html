@@ -1,11 +1,1428 @@
 <!DOCTYPE html>
-<html>
+<html lang="id" class="dark">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>lumixcam — Pro Liquid Glass Camera</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        amberCam: '#FFD60A',
+                        redCam: '#FF3B30',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --glass-blur: 20px;
+            --glass-alpha: 0.44;
+            --glass-white-alpha: 0.09;
+            --glass-border: rgba(255, 255, 255, 0.22);
+            --glass-highlight: rgba(255, 255, 255, 0.35);
+            --accent: #FFD60A;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #050507;
+            color: #ffffff;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100dvh;
+            width: 100vw;
+        }
+
+        /* Frame App Portrait 9:16 di Desktop, Fullscreen di Mobile */
+        #appShell {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            background: #000;
+            overflow: hidden;
+        }
+        @media (min-width: 640px) {
+            #appShell {
+                width: min(430px, 100vw);
+                height: min(92dvh, 900px);
+                border-radius: 36px;
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.06) inset;
+            }
+        }
+
+        /* ====== ESTETIKA LIQUID GLASS MENYELURUH ====== */
+        .liquid-glass {
+            background: rgba(22, 22, 26, var(--glass-alpha));
+            backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+            border: 1px solid var(--glass-border);
+            border-top: 1px solid var(--glass-highlight);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            transition: background 0.2s ease, backdrop-filter 0.2s ease, border-color 0.2s ease;
+        }
+
+        .liquid-glass-light {
+            background: rgba(255, 255, 255, var(--glass-white-alpha));
+            backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+            border: 1px solid var(--glass-border);
+            border-top: 1px solid var(--glass-highlight);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        /* Variasi mode Glass */
+        body.glass-blur .liquid-glass,
+        body.glass-blur .liquid-glass-light {
+            background: rgba(18, 18, 22, 0.72);
+            backdrop-filter: blur(12px) saturate(120%);
+            -webkit-backdrop-filter: blur(12px) saturate(120%);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        body.glass-off .liquid-glass,
+        body.glass-off .liquid-glass-light {
+            background: rgba(16, 16, 20, 0.94);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        /* Scrollbar tersembunyi */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Slider Pro */
+        input[type="range"].cam-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+            outline: none;
+        }
+        input[type="range"].cam-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #FFD60A;
+            border: 2px solid #000;
+            box-shadow: 0 0 10px rgba(255, 214, 10, 0.65);
+            cursor: pointer;
+        }
+
+        /* Corner brackets ┌ ┐ └ ┘ */
+        .bracket {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-color: #FFD60A;
+            border-style: solid;
+            pointer-events: none;
+            filter: drop-shadow(0 0 4px rgba(0,0,0,0.65));
+        }
+        .b-tl { top: 0; left: 0; border-width: 2.5px 0 0 2.5px; border-top-left-radius: 4px; }
+        .b-tr { top: 0; right: 0; border-width: 2.5px 2.5px 0 0; border-top-right-radius: 4px; }
+        .b-bl { bottom: 0; left: 0; border-width: 0 0 2.5px 2.5px; border-bottom-left-radius: 4px; }
+        .b-br { bottom: 0; right: 0; border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 4px; }
+
+        /* Carousel mode swipeable */
+        #modeCarousel {
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            cursor: grab;
+        }
+        #modeCarousel:active {
+            cursor: grabbing;
+        }
+        .mode-item {
+            scroll-snap-align: center;
+            transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .mode-item.active-mode {
+            color: #FFD60A;
+            background: rgba(255, 214, 10, 0.14);
+            backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+            border: 1px solid rgba(255, 214, 10, 0.65);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        /* Animations */
+        @keyframes shutterFlash {
+            0% { opacity: 0.92; }
+            100% { opacity: 0; }
+        }
+        .do-flash { animation: shutterFlash 0.28s ease-out forwards; }
+
+        @keyframes focusRing {
+            0% { transform: translate(-50%, -50%) scale(1.45); opacity: 0; }
+            25% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            85% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0.92); opacity: 0; }
+        }
+        .focus-pop { animation: focusRing 1.3s ease-out forwards; }
+
+        @keyframes recPulse {
+            0%, 100% { transform: scale(0.72); border-radius: 10px; box-shadow: 0 0 0 0 rgba(255,59,48,0.65); }
+            50% { transform: scale(0.68); border-radius: 10px; box-shadow: 0 0 0 12px rgba(255,59,48,0); }
+        }
+        .is-recording-core { animation: recPulse 1.2s infinite; }
+
+        .tone-pad-bg {
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 209, 102, 0.62), transparent 55%),
+                radial-gradient(circle at 80% 20%, rgba(255, 112, 150, 0.56), transparent 55%),
+                radial-gradient(circle at 20% 85%, rgba(77, 171, 247, 0.5), transparent 55%),
+                radial-gradient(circle at 80% 85%, rgba(105, 219, 124, 0.45), transparent 55%),
+                linear-gradient(180deg, #32323a, #141418);
+        }
+    </style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+
+<div id="appShell">
+
+    <!-- ================= VIEWFINDER ================= -->
+    <div id="viewfinder" class="relative w-full h-full overflow-hidden bg-black cursor-crosshair">
+        <!-- Live Video -->
+        <video id="videoEl" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-300 ease-out"></video>
+        <!-- Fallback Animated Scene Canvas -->
+        <canvas id="fallbackCanvas" class="hidden w-full h-full object-cover transition-transform duration-300 ease-out"></canvas>
+
+        <!-- Mask Rasio Aspek (4:3, 1:1, 16:9, Penuh) -->
+        <div id="maskTop" class="absolute top-0 left-0 right-0 bg-black/85 pointer-events-none z-[8] transition-all duration-300" style="height:0"></div>
+        <div id="maskBottom" class="absolute bottom-0 left-0 right-0 bg-black/85 pointer-events-none z-[8] transition-all duration-300" style="height:0"></div>
+
+        <!-- Mask XPAN 65:24 -->
+        <div id="xpanTop" class="absolute top-0 left-0 right-0 bg-black pointer-events-none z-[9] transition-all duration-300" style="height:0"></div>
+        <div id="xpanBottom" class="absolute bottom-0 left-0 right-0 bg-black pointer-events-none z-[9] transition-all duration-300" style="height:0"></div>
+
+        <!-- Panduan Grid / Level / Crosshair -->
+        <div id="guideGrid" class="hidden absolute inset-0 pointer-events-none z-10 grid grid-cols-3 grid-rows-3">
+            <div class="border-r border-b border-white/25"></div>
+            <div class="border-r border-b border-white/25"></div>
+            <div class="border-b border-white/25"></div>
+            <div class="border-r border-b border-white/25"></div>
+            <div class="border-r border-b border-white/25"></div>
+            <div class="border-b border-white/25"></div>
+            <div class="border-r border-white/25"></div>
+            <div class="border-r border-white/25"></div>
+            <div></div>
+        </div>
+        <div id="guideCrosshair" class="hidden absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
+            <div class="w-9 h-[1.5px] bg-white/75"></div>
+            <div class="h-9 w-[1.5px] bg-white/75 absolute"></div>
+        </div>
+        <div id="guideLevel" class="hidden absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
+            <div class="w-44 h-[1.5px] bg-amberCam/90 rounded-full shadow-[0_0_8px_rgba(255,214,10,0.8)]"></div>
+        </div>
+
+        <!-- Histogram Mini (dari ALAT) -->
+        <canvas id="histogramCanvas" width="128" height="48" class="hidden absolute top-24 right-3 z-20 liquid-glass rounded-xl p-1 pointer-events-none"></canvas>
+        <!-- Extra HUD (dari ALAT) -->
+        <div id="extraHudBox" class="hidden absolute top-24 left-3 z-20 liquid-glass rounded-xl px-2.5 py-1.5 text-[10px] font-mono leading-tight pointer-events-none">
+            <div>F/1.8 · 24mm EQ</div>
+            <div id="extraHudStats" class="text-amberCam">ISO 400 · 1/125s</div>
+        </div>
+
+        <!-- Real-Time Tracking Reticle (Sinematik / Video / Pro) -->
+        <div id="trackingReticle" class="hidden absolute z-20 w-32 h-32 pointer-events-none" style="left:50%;top:50%;transform:translate(-50%,-50%);">
+            <div class="absolute -top-7 left-1/2 -translate-x-1/2 liquid-glass px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider text-amberCam flex items-center gap-1 whitespace-nowrap">
+                <i class="ph-fill ph-target text-xs animate-pulse"></i>
+                <span id="trackingLabel">TRACKING</span>
+            </div>
+            <div class="bracket b-tl"></div>
+            <div class="bracket b-tr"></div>
+            <div class="bracket b-bl"></div>
+            <div class="bracket b-br"></div>
+            <div class="absolute inset-0 flex items-center justify-center">
+                <div class="w-3.5 h-3.5 rounded-full border border-amberCam/90 flex items-center justify-center">
+                    <div class="w-1.5 h-1.5 rounded-full bg-amberCam"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tap Focus Layer -->
+        <div id="tapFocusLayer" class="absolute inset-0 pointer-events-none z-20"></div>
+
+        <!-- Flash Blink -->
+        <div id="flashBlink" class="absolute inset-0 bg-white opacity-0 pointer-events-none z-50"></div>
+
+        <!-- Timer Countdown -->
+        <div id="timerOverlay" class="hidden absolute inset-0 z-40 flex items-center justify-center pointer-events-none">
+            <span id="timerNum" class="text-8xl font-bold text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">3</span>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="opacity-0 pointer-events-none transition-opacity duration-200 absolute top-28 left-1/2 -translate-x-1/2 z-40 liquid-glass px-4 py-1.5 rounded-full text-[11px] font-semibold text-white whitespace-nowrap">
+            lumixcam
+        </div>
+    </div>
+
+    <!-- ================= OVERLAY ATAS ================= -->
+    <header class="absolute top-0 left-0 right-0 z-30 px-3 pt-3 flex flex-col gap-2 pointer-events-none">
+        <!-- Baris 1: EV pojok kiri atas & timer rekam -->
+        <div class="flex items-center justify-between">
+            <button onclick="openSubPanel('EXPOSURE')" class="pointer-events-auto liquid-glass px-2.5 py-1 rounded-full flex items-center gap-1 font-mono text-[11px] font-bold">
+                <span class="text-amberCam">EV</span>
+                <span id="topEvText">0,0</span>
+            </button>
+            <div id="recBadge" class="hidden liquid-glass px-3 py-1 rounded-full flex items-center gap-1.5 font-mono text-[11px] font-bold border-redCam/60">
+                <span class="w-2 h-2 rounded-full bg-redCam animate-pulse"></span>
+                <span id="recTimeText">00:00</span>
+            </div>
+            <div class="w-10"></div>
+        </div>
+
+        <!-- Baris 2: Pill Kiri (2K RES 30 FPS + AI) & Pill Kanan Ikon Cepat -->
+        <div class="flex items-center justify-between gap-2">
+            <div id="leftVideoPills" class="hidden flex items-center gap-1.5 pointer-events-auto">
+                <button onclick="cycleRes()" class="liquid-glass px-3 py-1.5 rounded-full font-mono text-[10px] font-bold tracking-wide flex items-center gap-1.5">
+                    <span id="resMain">2K RES</span>
+                    <span class="text-amberCam" id="resSub">30 FPS</span>
+                </button>
+                <button id="aiBadge" onclick="toggleAiBadge()" class="liquid-glass px-2 py-1.5 rounded-full font-mono text-[10px] font-bold text-amberCam">
+                    AI
+                </button>
+            </div>
+
+            <!-- Pill Kanan -->
+            <div class="ml-auto pointer-events-auto liquid-glass px-1.5 py-1 rounded-full flex items-center gap-0.5">
+                <button id="btnQuickNight" onclick="toggleNight()" class="w-8 h-8 rounded-full flex items-center justify-center text-white/85 hover:text-amberCam transition" title="Malam">
+                    <i class="ph ph-moon text-base"></i>
+                </button>
+                <button id="btnQuickFlash" onclick="cycleFlash()" class="w-8 h-8 rounded-full flex items-center justify-center text-white/85 hover:text-amberCam transition" title="Flash">
+                    <i id="quickFlashIcon" class="ph ph-lightning-slash text-base"></i>
+                </button>
+                <button id="btnQuickLive" onclick="toggleLive()" class="w-8 h-8 rounded-full flex items-center justify-center text-white/85 hover:text-amberCam transition" title="Live">
+                    <i class="ph ph-target text-base"></i>
+                </button>
+                <button onclick="openSubPanel('RATIO')" class="w-8 h-8 rounded-full flex items-center justify-center text-white/85 hover:text-amberCam transition" title="Rasio">
+                    <i class="ph ph-frame-corners text-base"></i>
+                </button>
+                <button id="btnQuickLut" onclick="handleQuickLutClick()" class="h-7 px-2 rounded-md border border-white/25 bg-white/5 text-[9px] font-mono font-bold text-white/80 flex items-center gap-1 transition" title="Toggle / Pilih LUT">
+                    <span id="quickLutDot" class="w-1.5 h-1.5 rounded-full bg-white/35"></span>
+                    <span>LUT</span>
+                </button>
+                <button onclick="openGridMenu()" class="w-8 h-8 rounded-full flex items-center justify-center text-amberCam hover:bg-white/10 transition" title="Menu">
+                    <i class="ph-fill ph-dots-nine text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= KONTROL BAWAH ================= -->
+    <footer class="absolute bottom-0 left-0 right-0 z-30 flex flex-col items-center pb-4 pt-4 bg-gradient-to-t from-black/90 via-black/55 to-transparent pointer-events-none">
+
+        <!-- Strip Khusus Mode XPAN -->
+        <div id="xpanBar" class="hidden pointer-events-auto mb-2.5 flex flex-col items-center gap-1.5">
+            <div class="text-[10px] font-mono tracking-wider text-white/85">
+                <span class="text-amberCam font-bold">● XPAN</span> · 65:24 · <span id="xpanMeta">45mm · B&W</span>
+            </div>
+            <div class="liquid-glass p-1 rounded-full flex items-center gap-1 text-[11px] font-semibold">
+                <button id="xpanBW" onclick="setXpanColor('BW')" class="px-3 py-1 rounded-full bg-amberCam text-black">B&W</button>
+                <button id="xpanColor" onclick="setXpanColor('COLOR')" class="px-3 py-1 rounded-full text-white/80">WARNA</button>
+                <div class="w-[1px] h-4 bg-white/20 mx-0.5"></div>
+                <button data-lens="30mm" onclick="setXpanLens('30mm')" class="xpan-lens px-2.5 py-1 rounded-full text-white/75">30mm</button>
+                <button data-lens="45mm" onclick="setXpanLens('45mm')" class="xpan-lens px-2.5 py-1 rounded-full bg-white/20 text-amberCam">45mm</button>
+                <button data-lens="90mm" onclick="setXpanLens('90mm')" class="xpan-lens px-2.5 py-1 rounded-full text-white/75">90mm</button>
+            </div>
+        </div>
+
+        <!-- Strip Khusus Mode PRO -->
+        <div id="proBar" class="hidden pointer-events-auto w-[92%] mb-2.5 liquid-glass rounded-2xl p-2.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-[10px] font-mono font-bold">
+                <button onclick="this.textContent=this.textContent==='ISP: STD'?'ISP: PRO':'ISP: STD'" class="px-2.5 py-1 rounded-full bg-white/10 text-amberCam border border-amberCam/40">ISP: STD</button>
+                <span id="proReadout" class="text-white text-xs">ISO 400</span>
+                <button onclick="this.textContent=this.textContent==='JPG'?'RAW':'JPG'" class="px-2.5 py-1 rounded-full bg-white/10 text-white border border-white/20">JPG</button>
+            </div>
+            <input id="proSlider" type="range" min="0" max="100" value="30" oninput="onProSlider(this.value)" class="cam-slider w-full">
+            <div class="grid grid-cols-5 gap-1 text-[10px] font-mono font-bold">
+                <button onclick="selectProTab('ISO',this)" class="pro-tab py-1 rounded-lg bg-amberCam text-black">ISO</button>
+                <button onclick="selectProTab('SS',this)" class="pro-tab py-1 rounded-lg text-white/75">SS</button>
+                <button onclick="selectProTab('EV',this)" class="pro-tab py-1 rounded-lg text-white/75">EV</button>
+                <button onclick="selectProTab('WB',this)" class="pro-tab py-1 rounded-lg text-white/75">WB</button>
+                <button onclick="selectProTab('MF',this)" class="pro-tab py-1 rounded-lg text-white/75">MF</button>
+            </div>
+        </div>
+
+        <!-- Baris Tombol Samping (AE/AF Lock) - Zoom - Tracking Focus -->
+        <div class="w-full px-5 mb-3 flex items-center justify-between pointer-events-auto">
+            <!-- Kiri: EV / AE Lock -->
+            <button id="aeLockBtn" onclick="toggleAeLock()" class="w-10 h-10 rounded-full liquid-glass flex items-center justify-center text-white/90 hover:text-amberCam transition" title="Kunci AE/AF">
+                <i id="aeLockIcon" class="ph ph-lock-open text-lg"></i>
+            </button>
+
+            <!-- Tengah: Zoom Presets -->
+            <div class="liquid-glass px-1.5 py-1 rounded-full flex items-center gap-1 font-mono text-xs font-bold">
+                <button onclick="setZoom(1,this)" class="zoom-btn w-8 h-7 rounded-full bg-amberCam/20 text-amberCam border border-amberCam/60">1×</button>
+                <button onclick="setZoom(2,this)" class="zoom-btn w-8 h-7 rounded-full text-white/80">2</button>
+                <button onclick="setZoom(3,this)" class="zoom-btn w-8 h-7 rounded-full text-white/80">3</button>
+                <button onclick="setZoom(5,this)" class="zoom-btn w-8 h-7 rounded-full text-white/80">5</button>
+            </div>
+
+            <!-- Kanan: Tombol Tracking Focus Kuning -->
+            <button id="trackingToggleBtn" onclick="toggleTracking()" class="w-10 h-10 rounded-full liquid-glass flex items-center justify-center text-white/85 transition" title="Tracking Fokus">
+                <i class="ph ph-scan text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Baris Shutter Utama -->
+        <div class="w-full px-7 mb-3 flex items-center justify-between pointer-events-auto">
+            <!-- Galeri Thumbnail -->
+            <button onclick="openGallery()" class="relative w-12 h-12 rounded-full liquid-glass overflow-hidden flex items-center justify-center active:scale-95 transition">
+                <img id="thumbImg" class="hidden w-full h-full object-cover" alt="Foto">
+                <i id="thumbIcon" class="ph ph-images text-xl text-white/80"></i>
+                <span id="thumbBadge" class="hidden absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-amberCam text-black text-[9px] font-bold flex items-center justify-center">0</span>
+            </button>
+
+            <!-- Shutter Button -->
+            <button onclick="handleShutter()" class="w-[74px] h-[74px] rounded-full border-[3.5px] border-white/85 p-1 flex items-center justify-center shadow-2xl active:scale-95 transition">
+                <div id="shutterCore" class="w-full h-full rounded-full bg-white transition-all duration-200"></div>
+            </button>
+
+            <!-- Switch Camera -->
+            <button onclick="switchCamera()" class="w-12 h-12 rounded-full liquid-glass flex items-center justify-center text-white active:rotate-180 transition duration-300">
+                <i class="ph ph-camera-rotate text-2xl"></i>
+            </button>
+        </div>
+
+        <!-- Swipeable Mode Carousel -->
+        <div id="modeCarousel" class="w-full overflow-x-auto no-scrollbar pointer-events-auto">
+            <div id="modeTrack" class="flex items-center gap-2 px-[36%] w-max py-1 text-[11px] font-bold tracking-wider uppercase">
+                <button data-mode="SELANG WAKTU" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">SELANG WAKTU</button>
+                <button data-mode="GERAK LAMBAT" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">GERAK LAMBAT</button>
+                <button data-mode="SINEMATIK" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">SINEMATIK</button>
+                <button data-mode="VIDEO" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">VIDEO</button>
+                <button data-mode="FOTO" class="mode-item active-mode px-4 py-1.5 rounded-full whitespace-nowrap">FOTO</button>
+                <button data-mode="POTRET" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">POTRET</button>
+                <button data-mode="XPAN" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">XPAN</button>
+                <button data-mode="MALAM" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">MALAM</button>
+                <button data-mode="PRO" class="mode-item px-3.5 py-1.5 rounded-full text-white/65 whitespace-nowrap">PRO</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= MENU GRID 9 TITIK (LIQUID GLASS) ================= -->
+    <div id="gridMenuModal" class="hidden absolute inset-0 z-50 liquid-glass flex flex-col justify-between p-5">
+        <div class="flex items-center justify-between">
+            <button onclick="showToast('Mode Ubah Tata Letak')" class="liquid-glass-light px-4 py-1.5 rounded-full text-xs font-semibold">Ubah</button>
+            <button onclick="closeGridMenu()" class="liquid-glass-light w-9 h-9 rounded-full flex items-center justify-center"><i class="ph ph-x text-lg"></i></button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-y-5 gap-x-3 my-auto">
+            <button onclick="openSubPanel('FLASH')" class="flex flex-col items-center gap-1.5">
+                <div class="w-15 h-15 w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-lightning text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">FLASH</span>
+            </button>
+            <button onclick="openSubPanel('LIVE')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-target text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">LIVE</span>
+            </button>
+            <button onclick="openSubPanel('RATIO')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-frame-corners text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">RASIO</span>
+            </button>
+            <button onclick="openSubPanel('HDR')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center font-mono text-xs font-bold">HDR</div>
+                <span class="text-[10px] font-semibold tracking-wider">HDR</span>
+            </button>
+            <button onclick="openSubPanel('EXPOSURE')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center text-xl font-bold">±</div>
+                <span class="text-[10px] font-semibold tracking-wider">EKSPOSUR</span>
+            </button>
+            <button onclick="openSubPanel('GUIDE')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-grid-four text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">PANDUAN</span>
+            </button>
+            <button onclick="openSubPanel('STYLE')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center text-amberCam"><i class="ph ph-squares-four text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">GAYA</span>
+            </button>
+            <button onclick="openSubPanel('LUT')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-circles-three text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">FILTER / LUT</span>
+            </button>
+            <button onclick="openSubPanel('GLASS')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center text-sky-300"><i class="ph ph-drop text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">GLASS</span>
+            </button>
+            <button onclick="openSubPanel('TOOLS')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-faders text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">ALAT</span>
+            </button>
+            <button onclick="openSubPanel('WATERMARK')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-copyright text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">WATERMARK</span>
+            </button>
+            <button onclick="openSubPanel('SETTINGS')" class="flex flex-col items-center gap-1.5">
+                <div class="w-[60px] h-[60px] rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-gear text-2xl"></i></div>
+                <span class="text-[10px] font-semibold tracking-wider">PENGATURAN</span>
+            </button>
+        </div>
+
+        <div class="flex flex-col items-center gap-3">
+            <div class="grid grid-cols-3 gap-4 w-full text-center">
+                <button onclick="showToast('Full Resolution 12MP Aktif')" class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-full liquid-glass-light flex items-center justify-center text-[10px] font-mono font-bold text-amberCam">12MP</div>
+                    <span class="text-[9px] text-white/80">FULL RES</span>
+                </button>
+                <button onclick="showToast('Import GCAM XML (Simulasi)')" class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-full liquid-glass-light flex items-center justify-center text-[10px] font-mono font-bold">XML</div>
+                    <span class="text-[9px] text-white/80">GCAM XML</span>
+                </button>
+                <button onclick="showToast('AI Compose Aktif')" class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-sparkle text-lg"></i></div>
+                    <span class="text-[9px] text-white/80">AI Compose</span>
+                </button>
+            </div>
+            <button onclick="showToast('lumixcam Pro v2.6 — Liquid Glass')" class="text-[10px] text-white/65 flex items-center gap-1"><i class="ph ph-info"></i> TENTANG</button>
+        </div>
+    </div>
+
+    <!-- ================= SUB-PANEL BOTTOM SHEET ================= -->
+    <div id="subBackdrop" onclick="closeSubPanel()" class="hidden absolute inset-0 z-[54] bg-black/35"></div>
+    <div id="subSheet" class="hidden absolute bottom-0 left-0 right-0 z-[56] max-h-[82%] overflow-y-auto no-scrollbar liquid-glass rounded-t-3xl p-5">
+        <div class="flex items-center justify-between mb-4">
+            <button onclick="closeSubPanel();openGridMenu()" class="w-8 h-8 rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-caret-left"></i></button>
+            <h3 id="subTitle" class="text-xs font-bold tracking-widest uppercase">PANEL</h3>
+            <button onclick="closeSubPanel()" class="w-8 h-8 rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-x"></i></button>
+        </div>
+        <div id="subBody" class="space-y-4 text-xs"></div>
+    </div>
+
+    <!-- ================= GALERI MODAL ================= -->
+    <div id="galleryModal" class="hidden absolute inset-0 z-[70] liquid-glass flex flex-col p-4">
+        <div class="flex items-center justify-between pb-3 border-b border-white/15">
+            <h2 class="text-sm font-bold flex items-center gap-2"><i class="ph ph-images text-amberCam text-lg"></i> Galeri <span id="galleryCount" class="font-mono text-white/60">(0)</span></h2>
+            <button onclick="closeGallery()" class="w-9 h-9 rounded-full liquid-glass-light flex items-center justify-center"><i class="ph ph-x"></i></button>
+        </div>
+        <div id="galleryEmpty" class="flex-1 flex flex-col items-center justify-center text-white/50 gap-2">
+            <i class="ph ph-camera-slash text-5xl"></i>
+            <p class="text-xs">Belum ada foto yang diambil.</p>
+        </div>
+        <div id="galleryViewer" class="hidden flex-1 flex flex-col items-center justify-center gap-4 py-3 overflow-hidden">
+            <img id="galleryMain" class="max-w-full max-h-[55%] rounded-2xl border border-white/20 object-contain shadow-2xl" alt="Hasil">
+            <div class="flex gap-3">
+                <button onclick="downloadPhoto()" class="px-5 py-2 rounded-full bg-amberCam text-black font-bold text-xs flex items-center gap-1.5"><i class="ph ph-download-simple"></i> Unduh</button>
+                <button onclick="deletePhoto()" class="px-5 py-2 rounded-full liquid-glass-light hover:bg-redCam font-bold text-xs flex items-center gap-1.5"><i class="ph ph-trash"></i> Hapus</button>
+            </div>
+        </div>
+        <div id="galleryStrip" class="flex gap-2 overflow-x-auto no-scrollbar pt-3 border-t border-white/15 min-h-[68px]"></div>
+    </div>
+
+    <!-- Offscreen Canvases -->
+    <canvas id="captureCanvas" class="hidden"></canvas>
+    <canvas id="trackCanvas" width="64" height="48" class="hidden"></canvas>
+</div>
+
+<script>
+// ==================== STATE ====================
+const state = {
+    mode: 'FOTO',
+    facingMode: 'environment',
+    isLiveCamera: false,
+    stream: null,
+    zoom: 1,
+    ev: 0,
+    flash: 'OFF',
+    live: false,
+    hdr: 'Mati',
+    ai: true,
+    ratio: 'Penuh',
+    guide: 'GRID',
+    aeLocked: false,
+    res: '2K RES · 30 FPS',
+    xpanColor: 'BW',
+    xpanLens: '45mm',
+    proTab: 'ISO',
+    proVals: { ISO: 400, SS: '1/125', EV: 0, WB: 5200, MF: 50 },
+    style: 'STANDAR',
+    toneX: 0.5,
+    toneY: 0.5,
+    lutEnabled: false,
+    lutPreset: 'OFF',
+    lutIntensity: 100,
+    glassMode: 'liquid',
+    glassClarity: 44,
+    cameraUI: 'iOS 26',
+    galleryTheme: 'Dark',
+    wmStyle: 'OFF',
+    wmHeight: 100,
+    wmWidth: 95,
+    wmRadius: 100,
+    showHistogram: false,
+    showHud: false,
+    zoomSpeed: 1000,
+    curvePreset: 'Halus Ganda',
+    bezier: [0.42, 0.0, 0.0, 1.0],
+    isRecording: false,
+    recSec: 0,
+    recInt: null,
+    photos: [],
+    selIdx: 0,
+    // Tracking state
+    trackingEnabled: false,
+    trackingLocked: false,
+    trackX: 0.5, // normalized 0..1
+    trackY: 0.5,
+    targetX: 0.5,
+    targetY: 0.5,
+    template: null,
+    tplSize: 10, // on 64x48 grid
+    // Fallback moving subject
+    simObj: { x: 0.5, y: 0.5, vx: 0.0022, vy: 0.0014 },
+    audioCtx: null
+};
+
+const STYLES = {
+    'STANDAR': '',
+    'NATURAL': 'contrast(1.04) saturate(0.95)',
+    'LEMBUT BERKILAU': 'brightness(1.08) contrast(0.96) saturate(1.1)',
+    'DRAMATIS': 'contrast(1.32) saturate(0.88)',
+    'H&P REDUP': 'grayscale(1) contrast(1.25)'
+};
+
+const LUT_PRESETS = [
+    { id: 'OFF', label: 'Mati', desc: 'Original tanpa LUT', br: 0, ct: 0, sat: 0, sep: 0, hue: 0 },
+    { id: 'APPLE_LOG', label: 'Apple Log', desc: 'Lebih cerah, dynamic range lega & natural', br: 0.12, ct: -0.04, sat: 0.06, sep: 0, hue: 0 },
+    { id: 'APPLE_LOG_BRIGHT', label: 'Apple Log Bright', desc: 'Boost kecerahan & highlight lembut', br: 0.22, ct: 0.02, sat: 0.12, sep: 0.02, hue: 0 },
+    { id: 'APPLE_LOG_VIVID', label: 'Apple Log Vivid', desc: 'Saturasi & kontras hidup makin bagus', br: 0.10, ct: 0.16, sat: 0.34, sep: 0, hue: 0 },
+    { id: 'REC709', label: 'Rec.709 Clean', desc: 'Konversi standar sinematik bersih & tajam', br: 0.06, ct: 0.14, sat: 0.15, sep: 0, hue: 0 },
+    { id: 'TEAL_ORANGE', label: 'Teal & Orange', desc: 'Grading film modern hangat-dingin', br: 0.04, ct: 0.18, sat: 0.18, sep: 0.12, hue: -10 },
+    { id: 'KODAK_2383', label: 'Kodak 2383', desc: 'Tone film hangat klasik', br: 0.05, ct: 0.16, sat: 0.12, sep: 0.22, hue: -4 },
+    { id: 'FUJI_ETERNA', label: 'Fuji Eterna', desc: 'Kontras lembut hijau/biru sinematik', br: 0.07, ct: -0.06, sat: -0.08, sep: 0.05, hue: -6 }
+];
+
+const CURVES = {
+    'Linear': [0, 0, 1, 1],
+    'Awal Lambat': [0.42, 0, 1, 1],
+    'Akhir Lambat': [0, 0, 0.58, 1],
+    'Halus Ganda': [0.42, 0, 0, 1],
+    'Lembut': [0.25, 0.1, 0.25, 1]
+};
+
+const WM_LIST = [
+    { id: 'OFF', label: 'Mati' },
+    { id: 'LIQUID', label: 'Liquid Glass' },
+    { id: 'CLASSIC', label: 'Classic Bar' },
+    { id: 'TIME_LOC', label: 'Jam & Lokasi' },
+    { id: 'FILM35', label: 'Bingkai 35mm' },
+    { id: 'CINEMA', label: 'Bingkai Cinema' }
+];
+
+// ==================== ELEMENTS ====================
+const videoEl = document.getElementById('videoEl');
+const fallbackCanvas = document.getElementById('fallbackCanvas');
+const captureCanvas = document.getElementById('captureCanvas');
+const trackCanvas = document.getElementById('trackCanvas');
+const trackCtx = trackCanvas.getContext('2d', { willReadFrequently: true });
+const viewfinder = document.getElementById('viewfinder');
+const trackingReticle = document.getElementById('trackingReticle');
+const modeCarousel = document.getElementById('modeCarousel');
+
+// ==================== SHUTTER SOUND ====================
+function playShutter() {
+    try {
+        if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        const c = state.audioCtx;
+        const buf = c.createBuffer(1, c.sampleRate * 0.08, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.012));
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const f = c.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 1800;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.6, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + 0.075);
+        src.connect(f); f.connect(g); g.connect(c.destination);
+        src.start();
+    } catch (e) {}
+}
+
+let toastT;
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('opacity-0');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.add('opacity-0'), 1800);
+}
+
+// ==================== CAMERA & FALLBACK ====================
+async function initCamera() {
+    if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        enableFallback();
+        return;
+    }
+    try {
+        state.stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+        });
+        videoEl.srcObject = state.stream;
+        videoEl.classList.remove('hidden');
+        fallbackCanvas.classList.add('hidden');
+        state.isLiveCamera = true;
+        applyFilters();
+    } catch (err) {
+        enableFallback();
+    }
+}
+
+function enableFallback() {
+    state.isLiveCamera = false;
+    videoEl.classList.add('hidden');
+    fallbackCanvas.classList.remove('hidden');
+}
+
+// Main Loop: Fallback Render + Real-time SAD Template Matching Tracking
+function mainLoop() {
+    // 1. Render fallback scene jika kamera tidak aktif
+    if (!state.isLiveCamera) {
+        const w = fallbackCanvas.width = viewfinder.clientWidth || 390;
+        const h = fallbackCanvas.height = viewfinder.clientHeight || 844;
+        const ctx = fallbackCanvas.getContext('2d');
+
+        // Gerakkan subjek simulasi
+        state.simObj.x += state.simObj.vx;
+        state.simObj.y += state.simObj.vy;
+        if (state.simObj.x < 0.22 || state.simObj.x > 0.78) state.simObj.vx *= -1;
+        if (state.simObj.y < 0.25 || state.simObj.y > 0.65) state.simObj.vy *= -1;
+
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#0c0f16');
+        bg.addColorStop(0.5, '#1b1d28');
+        bg.addColorStop(1, '#090a0e');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Bokeh background
+        ctx.fillStyle = 'rgba(255,214,10,0.08)';
+        ctx.beginPath(); ctx.arc(w * 0.25, h * 0.28, 70, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(80,160,255,0.08)';
+        ctx.beginPath(); ctx.arc(w * 0.78, h * 0.35, 90, 0, Math.PI * 2); ctx.fill();
+
+        // Subjek simulasi (seolah orang/benda bergerak)
+        const sx = state.simObj.x * w;
+        const sy = state.simObj.y * h;
+        const sg = ctx.createRadialGradient(sx, sy, 8, sx, sy, 58);
+        sg.addColorStop(0, '#ffe066');
+        sg.addColorStop(0.45, 'rgba(255, 160, 40, 0.55)');
+        sg.addColorStop(1, 'transparent');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(sx, sy, 58, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 2. Real-time Visual Tracking (SAD Block Matching)
+    if (state.trackingEnabled) {
+        if (state.isLiveCamera && videoEl.readyState >= 2 && state.trackingLocked && state.template) {
+            trackCtx.drawImage(videoEl, 0, 0, 64, 48);
+            const frame = trackCtx.getImageData(0, 0, 64, 48).data;
+            const half = Math.floor(state.tplSize / 2);
+            const cx = Math.round(state.targetX * 64);
+            const cy = Math.round(state.targetY * 48);
+            const searchR = 9;
+
+            let bestSAD = Infinity;
+            let bestX = cx, bestY = cy;
+
+            for (let sy = Math.max(half, cy - searchR); sy <= Math.min(48 - half - 1, cy + searchR); sy += 2) {
+                for (let sx = Math.max(half, cx - searchR); sx <= Math.min(64 - half - 1, cx + searchR); sx += 2) {
+                    let sad = 0;
+                    for (let dy = -half; dy < half; dy += 2) {
+                        for (let dx = -half; dx < half; dx += 2) {
+                            const fIdx = ((sy + dy) * 64 + (sx + dx)) * 4;
+                            const tIdx = ((dy + half) * state.tplSize + (dx + half));
+                            const fGray = (frame[fIdx] * 0.299 + frame[fIdx + 1] * 0.587 + frame[fIdx + 2] * 0.114);
+                            sad += Math.abs(fGray - state.template[tIdx]);
+                        }
+                    }
+                    if (sad < bestSAD) {
+                        bestSAD = sad;
+                        bestX = sx;
+                        bestY = sy;
+                    }
+                }
+            }
+            state.targetX = bestX / 64;
+            state.targetY = bestY / 48;
+        } else if (!state.isLiveCamera) {
+            // Di mode fallback, kotak tracking otomatis mengikuti objek simulasi bergerak
+            state.targetX = state.simObj.x;
+            state.targetY = state.simObj.y;
+        }
+
+        // Smooth lerp
+        state.trackX += (state.targetX - state.trackX) * 0.22;
+        state.trackY += (state.targetY - state.trackY) * 0.22;
+        trackingReticle.style.left = `${(state.trackX * 100).toFixed(2)}%`;
+        trackingReticle.style.top = `${(state.trackY * 100).toFixed(2)}%`;
+    }
+
+    // 3. Mini histogram
+    if (state.showHistogram) {
+        const hc = document.getElementById('histogramCanvas');
+        const hctx = hc.getContext('2d');
+        hctx.clearRect(0, 0, hc.width, hc.height);
+        hctx.fillStyle = 'rgba(255,214,10,0.8)';
+        const t = performance.now() * 0.002;
+        for (let i = 0; i < 32; i++) {
+            const bh = (Math.sin(i * 0.3 + t) * 0.35 + 0.55) * (hc.height - 6);
+            hctx.fillRect(i * 4, hc.height - bh, 3, bh);
+        }
+    }
+
+    requestAnimationFrame(mainLoop);
+}
+
+function lockTrackingTemplate(normX, normY) {
+    state.targetX = normX;
+    state.targetY = normY;
+    state.trackX = normX;
+    state.trackY = normY;
+    state.trackingLocked = true;
+    document.getElementById('trackingLabel').textContent = 'TRACKING';
+
+    if (state.isLiveCamera && videoEl.readyState >= 2) {
+        trackCtx.drawImage(videoEl, 0, 0, 64, 48);
+        const frame = trackCtx.getImageData(0, 0, 64, 48).data;
+        const half = Math.floor(state.tplSize / 2);
+        const cx = Math.max(half, Math.min(64 - half - 1, Math.round(normX * 64)));
+        const cy = Math.max(half, Math.min(48 - half - 1, Math.round(normY * 48)));
+        const tpl = new Float32Array(state.tplSize * state.tplSize);
+        for (let dy = -half; dy < half; dy++) {
+            for (let dx = -half; dx < half; dx++) {
+                const idx = ((cy + dy) * 64 + (cx + dx)) * 4;
+                tpl[(dy + half) * state.tplSize + (dx + half)] =
+                    frame[idx] * 0.299 + frame[idx + 1] * 0.587 + frame[idx + 2] * 0.114;
+            }
+        }
+        state.template = tpl;
+    }
+}
+
+// Tap viewfinder -> lock tracking (Sinematik/tracking aktif) atau focus ring
+viewfinder.addEventListener('click', (e) => {
+    const rect = viewfinder.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+
+    if (state.trackingEnabled) {
+        lockTrackingTemplate(nx, ny);
+        showToast('Target Tracking Dikunci');
+        return;
+    }
+
+    const layer = document.getElementById('tapFocusLayer');
+    layer.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = 'focus-pop absolute w-16 h-16';
+    el.style.left = `${nx * 100}%`;
+    el.style.top = `${ny * 100}%`;
+    el.innerHTML = `<div class="bracket b-tl"></div><div class="bracket b-tr"></div><div class="bracket b-bl"></div><div class="bracket b-br"></div>`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1350);
+});
+
+// ==================== VISUAL FILTERS ====================
+function updateQuickLutUI() {
+    const btn = document.getElementById('btnQuickLut');
+    const dot = document.getElementById('quickLutDot');
+    if (!btn || !dot) return;
+    const isOn = state.lutEnabled && state.lutPreset !== 'OFF';
+    btn.classList.toggle('border-amberCam/80', isOn);
+    btn.classList.toggle('bg-amberCam/20', isOn);
+    btn.classList.toggle('text-amberCam', isOn);
+    btn.classList.toggle('border-white/25', !isOn);
+    btn.classList.toggle('bg-white/5', !isOn);
+    btn.classList.toggle('text-white/80', !isOn);
+    dot.classList.toggle('bg-amberCam', isOn);
+    dot.classList.toggle('bg-white/35', !isOn);
+}
+
+function getLutFilterString() {
+    if (!state.lutEnabled || state.lutPreset === 'OFF') return '';
+    const preset = LUT_PRESETS.find(l => l.id === state.lutPreset);
+    if (!preset) return '';
+    const k = state.lutIntensity / 100;
+    const br = (1 + preset.br * k).toFixed(2);
+    const ct = (1 + preset.ct * k).toFixed(2);
+    const sat = Math.max(0, 1 + preset.sat * k).toFixed(2);
+    const sep = Math.max(0, preset.sep * k).toFixed(2);
+    const hue = (preset.hue * k).toFixed(1);
+    return `brightness(${br}) contrast(${ct}) saturate(${sat}) sepia(${sep}) hue-rotate(${hue}deg)`;
+}
+
+function applyFilters() {
+    const evB = 1 + state.ev * 0.18;
+    const st = STYLES[state.style] || '';
+    const lut = getLutFilterString();
+    const hue = (state.toneX - 0.5) * 28;
+    const sat = 1 + (0.5 - state.toneY) * 0.55;
+    const xpan = (state.mode === 'XPAN' && state.xpanColor === 'BW') ? 'grayscale(1) contrast(1.25)' : '';
+    const css = `${st} ${lut} ${xpan} brightness(${evB.toFixed(2)}) hue-rotate(${hue.toFixed(0)}deg) saturate(${sat.toFixed(2)})`.trim();
+    videoEl.style.filter = css;
+    fallbackCanvas.style.filter = css;
+    videoEl.style.transform = `scale(${state.zoom})`;
+    fallbackCanvas.style.transform = `scale(${state.zoom})`;
+    document.getElementById('topEvText').textContent = state.ev.toFixed(1).replace('.', ',');
+    document.getElementById('extraHudStats').textContent = `ISO ${state.proVals.ISO} · ${state.proVals.SS}s`;
+    updateQuickLutUI();
+}
+
+function handleQuickLutClick() {
+    if (!state.lutEnabled) {
+        if (state.lutPreset === 'OFF') state.lutPreset = 'APPLE_LOG';
+        state.lutEnabled = true;
+        applyFilters();
+        const active = LUT_PRESETS.find(l => l.id === state.lutPreset);
+        showToast(`LUT ON · ${active ? active.label : 'Apple Log'}`);
+    } else {
+        openSubPanel('LUT');
+    }
+}
+
+function toggleLutEnabled() {
+    state.lutEnabled = !state.lutEnabled;
+    if (state.lutEnabled && state.lutPreset === 'OFF') {
+        state.lutPreset = 'APPLE_LOG';
+    }
+    applyFilters();
+    const active = LUT_PRESETS.find(l => l.id === state.lutPreset);
+    showToast(state.lutEnabled ? `LUT ON: ${active ? active.label : 'Apple Log'}` : 'LUT Dimatikan');
+    openSubPanel('LUT');
+}
+
+function selectLutPreset(id) {
+    state.lutPreset = id;
+    state.lutEnabled = id !== 'OFF';
+    applyFilters();
+    const active = LUT_PRESETS.find(l => l.id === id);
+    showToast(state.lutEnabled ? `LUT: ${active.label}` : 'LUT: Mati');
+    openSubPanel('LUT');
+}
+
+function setLutIntensity(v) {
+    state.lutIntensity = parseInt(v, 10);
+    const lbl = document.getElementById('lutIntVal');
+    if (lbl) lbl.textContent = `${state.lutIntensity}%`;
+    applyFilters();
+}
+
+function addCustomLut() {
+    const num = LUT_PRESETS.filter(l => l.id.startsWith('CUSTOM_')).length + 1;
+    const id = `CUSTOM_${num}`;
+    LUT_PRESETS.push({
+        id,
+        label: `Custom LUT ${num}`,
+        desc: 'Preset kustom cerah & kontras seimbang',
+        br: 0.14,
+        ct: 0.12,
+        sat: 0.22,
+        sep: 0.04,
+        hue: -2
+    });
+    selectLutPreset(id);
+    showToast(`Ditambahkan: Custom LUT ${num}`);
+}
+
+function resetLut() {
+    state.lutEnabled = false;
+    state.lutPreset = 'OFF';
+    state.lutIntensity = 100;
+    applyFilters();
+    showToast('LUT Direset ke Original');
+    openSubPanel('LUT');
+}
+
+// ==================== SWIPEABLE MODE CAROUSEL ====================
+const modeButtons = Array.from(document.querySelectorAll('.mode-item'));
+modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        selectMode(btn.dataset.mode, true);
+    });
+});
+
+// Mouse drag support for desktop
+let isDown = false, startX = 0, scrollLeft = 0;
+modeCarousel.addEventListener('mousedown', (e) => {
+    isDown = true;
+    startX = e.pageX - modeCarousel.offsetLeft;
+    scrollLeft = modeCarousel.scrollLeft;
+});
+modeCarousel.addEventListener('mouseleave', () => isDown = false);
+modeCarousel.addEventListener('mouseup', () => isDown = false);
+modeCarousel.addEventListener('mousemove', (e) => {
+    if (!isDown) return;
+    e.preventDefault();
+    const x = e.pageX - modeCarousel.offsetLeft;
+    modeCarousel.scrollLeft = scrollLeft - (x - startX) * 1.4;
+});
+
+// Auto-detect centered mode on scroll
+let scrollEndTimer;
+modeCarousel.addEventListener('scroll', () => {
+    clearTimeout(scrollEndTimer);
+    scrollEndTimer = setTimeout(() => {
+        const cRect = modeCarousel.getBoundingClientRect();
+        const centerX = cRect.left + cRect.width / 2;
+        let closest = null, minDist = Infinity;
+        modeButtons.forEach(b => {
+            const r = b.getBoundingClientRect();
+            const d = Math.abs((r.left + r.width / 2) - centerX);
+            if (d < minDist) { minDist = d; closest = b; }
+        });
+        if (closest && closest.dataset.mode !== state.mode) {
+            selectMode(closest.dataset.mode, false);
+        }
+    }, 90);
+});
+
+function selectMode(mode, shouldScroll) {
+    if (state.isRecording) stopRecording();
+    state.mode = mode;
+
+    modeButtons.forEach(b => {
+        const active = b.dataset.mode === mode;
+        b.classList.toggle('active-mode', active);
+        b.classList.toggle('text-white/65', !active);
+        if (active && shouldScroll) {
+            b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+    });
+
+    const isVideo = ['SELANG WAKTU', 'GERAK LAMBAT', 'SINEMATIK', 'VIDEO'].includes(mode);
+    document.getElementById('leftVideoPills').classList.toggle('hidden', !isVideo);
+    document.getElementById('shutterCore').className = isVideo
+        ? 'w-full h-full rounded-full bg-redCam transition-all duration-200'
+        : 'w-full h-full rounded-full bg-white transition-all duration-200';
+
+    document.getElementById('xpanBar').classList.toggle('hidden', mode !== 'XPAN');
+    document.getElementById('xpanTop').style.height = mode === 'XPAN' ? '26%' : '0';
+    document.getElementById('xpanBottom').style.height = mode === 'XPAN' ? '26%' : '0';
+    document.getElementById('proBar').classList.toggle('hidden', mode !== 'PRO');
+
+    // Otomatis aktifkan tracking reticle di mode SINEMATIK
+    if (mode === 'SINEMATIK') {
+        state.trackingEnabled = true;
+        trackingReticle.classList.remove('hidden');
+        document.getElementById('trackingToggleBtn').classList.add('text-amberCam', 'border-amberCam/60');
+        lockTrackingTemplate(0.5, 0.48);
+    } else if (state.trackingEnabled) {
+        // Biarkan user toggle manual di mode lain
+        trackingReticle.classList.remove('hidden');
+    } else {
+        trackingReticle.classList.add('hidden');
+    }
+
+    applyFilters();
+}
+
+function toggleTracking() {
+    state.trackingEnabled = !state.trackingEnabled;
+    trackingReticle.classList.toggle('hidden', !state.trackingEnabled);
+    const btn = document.getElementById('trackingToggleBtn');
+    btn.classList.toggle('text-amberCam', state.trackingEnabled);
+    if (state.trackingEnabled) {
+        lockTrackingTemplate(0.5, 0.48);
+        showToast('Tracking Aktif (Tap subjek)');
+    } else {
+        state.trackingLocked = false;
+        showToast('Tracking Mati');
+    }
+}
+
+// ==================== TOP & MODE CONTROLS ====================
+function cycleRes() {
+    const opts = ['2K RES · 30 FPS', '4K RES · 60 FPS', '1080p · 60 FPS'];
+    state.res = opts[(opts.indexOf(state.res) + 1) % opts.length];
+    const [m, s] = state.res.split(' · ');
+    document.getElementById('resMain').textContent = m;
+    document.getElementById('resSub').textContent = s;
+}
+function toggleAiBadge() {
+    state.ai = !state.ai;
+    document.getElementById('aiBadge').classList.toggle('text-amberCam', state.ai);
+    document.getElementById('aiBadge').classList.toggle('text-white/50', !state.ai);
+}
+function toggleNight() {
+    document.getElementById('btnQuickNight').classList.toggle('text-amberCam');
+}
+function cycleFlash() {
+    const modes = ['OFF', 'AUTO', 'ON'];
+    state.flash = modes[(modes.indexOf(state.flash) + 1) % modes.length];
+    document.getElementById('quickFlashIcon').className = state.flash === 'OFF' ? 'ph ph-lightning-slash text-base' : 'ph-fill ph-lightning text-base text-amberCam';
+    showToast(`Flash: ${state.flash}`);
+}
+function toggleLive() {
+    state.live = !state.live;
+    document.getElementById('btnQuickLive').classList.toggle('text-amberCam', state.live);
+    showToast(state.live ? 'Live Photo Aktif' : 'Live Photo Mati');
+}
+function toggleAeLock() {
+    state.aeLocked = !state.aeLocked;
+    document.getElementById('aeLockIcon').className = state.aeLocked ? 'ph-fill ph-lock text-lg text-amberCam' : 'ph ph-lock-open text-lg';
+    showToast(state.aeLocked ? 'AE/AF Terkunci' : 'AE/AF Dibuka');
+}
+function setZoom(z, btn) {
+    state.zoom = z;
+    document.querySelectorAll('.zoom-btn').forEach(b => {
+        b.className = 'zoom-btn w-8 h-7 rounded-full text-white/80';
+        b.textContent = b.textContent.replace('×', '');
+    });
+    btn.className = 'zoom-btn w-8 h-7 rounded-full bg-amberCam/20 text-amberCam border border-amberCam/60';
+    btn.textContent = `${z}×`;
+    applyFilters();
+}
+function setXpanColor(c) {
+    state.xpanColor = c;
+    document.getElementById('xpanBW').className = c === 'BW' ? 'px-3 py-1 rounded-full bg-amberCam text-black' : 'px-3 py-1 rounded-full text-white/80';
+    document.getElementById('xpanColor').className = c === 'COLOR' ? 'px-3 py-1 rounded-full bg-amberCam text-black' : 'px-3 py-1 rounded-full text-white/80';
+    document.getElementById('xpanMeta').textContent = `${state.xpanLens} · ${c === 'BW' ? 'B&W' : 'WARNA'}`;
+    applyFilters();
+}
+function setXpanLens(l) {
+    state.xpanLens = l;
+    document.querySelectorAll('.xpan-lens').forEach(b => {
+        b.className = b.dataset.lens === l ? 'xpan-lens px-2.5 py-1 rounded-full bg-white/20 text-amberCam' : 'xpan-lens px-2.5 py-1 rounded-full text-white/75';
+    });
+    document.getElementById('xpanMeta').textContent = `${l} · ${state.xpanColor === 'BW' ? 'B&W' : 'WARNA'}`;
+}
+function selectProTab(tab, btn) {
+    state.proTab = tab;
+    document.querySelectorAll('.pro-tab').forEach(b => b.className = 'pro-tab py-1 rounded-lg text-white/75');
+    btn.className = 'pro-tab py-1 rounded-lg bg-amberCam text-black';
+    document.getElementById('proReadout').textContent = `${tab} ${state.proVals[tab]}`;
+}
+function onProSlider(v) {
+    const t = state.proTab;
+    if (t === 'ISO') {
+        const a = [100, 200, 400, 800, 1600, 3200, 6400];
+        state.proVals.ISO = a[Math.floor((v / 100) * (a.length - 1))];
+    } else if (t === 'SS') {
+        const a = ['1/15', '1/30', '1/60', '1/125', '1/250', '1/500', '1/1000', '1/4000'];
+        state.proVals.SS = a[Math.floor((v / 100) * (a.length - 1))];
+    } else if (t === 'EV') {
+        state.ev = (v - 50) / 25;
+        state.proVals.EV = state.ev.toFixed(1);
+    } else if (t === 'WB') {
+        state.proVals.WB = `${Math.round(2800 + v * 47)}K`;
+    } else if (t === 'MF') {
+        state.proVals.MF = `${v}%`;
+    }
+    document.getElementById('proReadout').textContent = `${t} ${state.proVals[t]}`;
+    applyFilters();
+}
+function switchCamera() {
+    state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+    initCamera();
+}
+
+// ==================== SHUTTER & RECORDING ====================
+function handleShutter() {
+    const isVideo = ['SELANG WAKTU', 'GERAK LAMBAT', 'SINEMATIK', 'VIDEO'].includes(state.mode);
+    if (isVideo) {
+        if (state.isRecording) stopRecording();
+        else startRecording();
+        return;
+    }
+    capturePhoto();
+}
+
+function startRecording() {
+    state.isRecording = true;
+    state.recSec = 0;
+    document.getElementById('recBadge').classList.remove('hidden');
+    document.getElementById('shutterCore').classList.add('is-recording-core');
+    state.recInt = setInterval(() => {
+        state.recSec++;
+        document.getElementById('recTimeText').textContent =
+            `${String(Math.floor(state.recSec / 60)).padStart(2, '0')}:${String(state.recSec % 60).padStart(2, '0')}`;
+    }, 1000);
+}
+
+function stopRecording() {
+    state.isRecording = false;
+    clearInterval(state.recInt);
+    document.getElementById('recBadge').classList.add('hidden');
+    document.getElementById('shutterCore').classList.remove('is-recording-core');
+    showToast('Rekaman Disimpan');
+}
+
+function capturePhoto() {
+    playShutter();
+    const fl = document.getElementById('flashBlink');
+    fl.classList.remove('do-flash'); void fl.offsetWidth; fl.classList.add('do-flash');
+
+    const src = state.isLiveCamera && videoEl.videoWidth > 0 ? videoEl : fallbackCanvas;
+    const sw = src.videoWidth || src.width || 1080;
+    const sh = src.videoHeight || src.height || 1920;
+    const cw = sw, ch = state.mode === 'XPAN' ? Math.round(sw * 24 / 65) : sh;
+    const wmPad = state.wmStyle !== 'OFF' ? Math.round(80 * (state.wmHeight / 100)) : 0;
+
+    captureCanvas.width = cw;
+    captureCanvas.height = ch + wmPad;
+    const ctx = captureCanvas.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, cw, ch + wmPad);
+    ctx.filter = videoEl.style.filter || 'none';
+    ctx.drawImage(src, 0, (sh - ch) / 2, cw, ch, 0, 0, cw, ch);
+    ctx.filter = 'none';
+
+    if (wmPad > 0) {
+        ctx.fillStyle = state.wmStyle === 'LIQUID' ? '#16161a' : '#ffffff';
+        ctx.fillRect(0, ch, cw, wmPad);
+        ctx.fillStyle = state.wmStyle === 'LIQUID' ? '#ffffff' : '#111111';
+        ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.fillText('lumixcam', 28, ch + wmPad * 0.45);
+        ctx.fillStyle = '#FFD60A';
+        ctx.beginPath(); ctx.arc(165, ch + wmPad * 0.38, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#8e8e93';
+        ctx.font = '16px JetBrains Mono, monospace';
+        ctx.fillText(`${state.mode} · ISO ${state.proVals.ISO} · ${state.proVals.SS}s`, 28, ch + wmPad * 0.78);
+    }
+
+    state.photos.unshift(captureCanvas.toDataURL('image/jpeg', 0.92));
+    state.selIdx = 0;
+    updateThumb();
+}
+
+function updateThumb() {
+    const img = document.getElementById('thumbImg');
+    const ic = document.getElementById('thumbIcon');
+    const b = document.getElementById('thumbBadge');
+    document.getElementById('galleryCount').textContent = `(${state.photos.length})`;
+    if (state.photos.length) {
+        img.src = state.photos[0]; img.classList.remove('hidden'); ic.classList.add('hidden');
+        b.textContent = state.photos.length; b.classList.remove('hidden');
+    } else {
+        img.classList.add('hidden'); ic.classList.remove('hidden'); b.classList.add('hidden');
+    }
+}
+
+function openGallery() {
+    document.getElementById('galleryModal').classList.remove('hidden');
+    renderGallery();
+}
+function closeGallery() { document.getElementById('galleryModal').classList.add('hidden'); }
+function renderGallery() {
+    const empty = document.getElementById('galleryEmpty');
+    const viewer = document.getElementById('galleryViewer');
+    const strip = document.getElementById('galleryStrip');
+    if (!state.photos.length) {
+        empty.classList.remove('hidden'); viewer.classList.add('hidden'); strip.innerHTML = ''; return;
+    }
+    empty.classList.add('hidden'); viewer.classList.remove('hidden');
+    document.getElementById('galleryMain').src = state.photos[state.selIdx];
+    strip.innerHTML = state.photos.map((s, i) => `
+        <button onclick="state.selIdx=${i};renderGallery()" class="w-12 h-12 rounded-xl overflow-hidden shrink-0 border-2 ${i === state.selIdx ? 'border-amberCam' : 'border-white/20 opacity-60'}">
+            <img src="${s}" class="w-full h-full object-cover">
+        </button>`).join('');
+}
+function downloadPhoto() {
+    const a = document.createElement('a');
+    a.href = state.photos[state.selIdx]; a.download = `lumixcam_${Date.now()}.jpg`; a.click();
+}
+function deletePhoto() {
+    state.photos.splice(state.selIdx, 1);
+    state.selIdx = Math.max(0, state.selIdx - 1);
+    updateThumb(); renderGallery();
+}
+
+// ==================== GRID MENU & SUB-PANELS ====================
+function openGridMenu() { document.getElementById('gridMenuModal').classList.remove('hidden'); }
+function closeGridMenu() { document.getElementById('gridMenuModal').classList.add('hidden'); }
+function closeSubPanel() {
+    document.getElementById('subBackdrop').classList.add('hidden');
+    document.getElementById('subSheet').classList.add('hidden');
+}
+
+function openSubPanel(type) {
+    closeGridMenu();
+    document.getElementById('subBackdrop').classList.remove('hidden');
+    document.getElementById('subSheet').classList.remove('hidden');
+    const title = document.getElementById('subTitle');
+    const body = document.getElementById('subBody');
+
+    if (type === 'GLASS') {
+        title.textContent = 'LIQUID GLASS';
+        body.innerHTML = `
+            <div class="grid grid-cols-3 gap-2">
+                ${[['liquid','Liquid Glass'],['blur','Buram'],['off','Mati']].map(([k,l]) => `<button onclick="setGlassMode('${k}')" class="py-2 rounded-xl font-bold ${state.glassMode===k?'bg-amberCam text-black':'liquid-glass-light'}">${l}</button>`).join('')}
+            </div>
+            <div>
+                <div class="flex justify-between font-mono mb-1"><span>Jernih</span><span id="clrVal" class="text-amberCam">${state.glassClarity}%</span></div>
+                <input type="range" min="0" max="100" value="${state.glassClarity}" oninput="setGlassClarity(this.value)" class="cam-slider w-full">
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-white/75">Camera UI</span>
+                <div class="flex gap-1.5">
+                    ${['iOS 26','iOS 27'].map(u => `<button onclick="state.cameraUI='${u}';openSubPanel('GLASS')" class="px-3 py-1 rounded-full ${state.cameraUI===u?'bg-amberCam text-black font-bold':'liquid-glass-light'}">${u}</button>`).join('')}
+                </div>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-white/75">Tema Galeri</span>
+                <div class="flex gap-1.5">
+                    ${['Light','Dark'].map(th => `<button onclick="state.galleryTheme='${th}';openSubPanel('GLASS')" class="px-3 py-1 rounded-full ${state.galleryTheme===th?'bg-amberCam text-black font-bold':'liquid-glass-light'}">${th}</button>`).join('')}
+                </div>
+            </div>`;
+    } else if (type === 'EXPOSURE') {
+        title.textContent = 'EKSPOSUR (EV)';
+        body.innerHTML = `
+    } else if (type === 'LUT' || type === 'FILTER') {
+        title.textContent = 'LUT & COLOR GRADING';
+        const activePreset = LUT_PRESETS.find(l => l.id === state.lutPreset) || LUT_PRESETS[0];
+        body.innerHTML = `
+            <div class="flex items-center justify-between liquid-glass-light rounded-2xl p-3">
+                <div>
+                    <div class="font-bold text-xs text-white flex items-center gap-1.5">
+                        Status LUT
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${state.lutEnabled && state.lutPreset !== 'OFF' ? 'bg-amberCam text-black' : 'bg-white/15 text-white/60'}">${state.lutEnabled && state.lutPreset !== 'OFF' ? 'ON' : 'OFF'}</span>
+                    </div>
+                    <div class="text-[10px] text-white/65 mt-0.5">${state.lutEnabled && state.lutPreset !== 'OFF' ? activePreset.label + ' — ' + activePreset.desc : 'Original tanpa LUT aktif'}</div>
+                </div>
+                <button onclick="toggleLutEnabled()" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold transition ${state.lutEnabled && state.lutPreset !== 'OFF' ? 'bg-amberCam text-black' : 'bg-white/15 text-white'}">
+                    ${state.lutEnabled && state.lutPreset !== 'OFF' ? 'Matikan' : 'Aktifkan'}
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                ${LUT_PRESETS.map(l => {
+                    const isSel = (state.lutPreset === l.id && (l.id === 'OFF' ? !state.lutEnabled : state.lutEnabled));
+                    return `<button onclick="selectLutPreset('${l.id}')" class="text-left p-2.5 rounded-xl border transition ${isSel ? 'bg-amberCam/20 border-amberCam/80 text-white' : 'liquid-glass-light border-white/10 text-white/80 hover:border-white/30'}">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-[11px]">${l.label}</span>
+                            ${isSel ? '<span class="w-1.5 h-1.5 rounded-full bg-amberCam"></span>' : ''}
+                        </div>
+                        <div class="text-[9px] text-white/60 mt-0.5 leading-tight">${l.desc}</div>
+                    </button>`;
+                }).join('')}
+            </div>
+            <div class="liquid-glass-light rounded-2xl p-3 space-y-2">
+                <div class="flex justify-between font-mono text-[11px]">
+                    <span class="text-white/80">Intensitas LUT</span>
+                    <span id="lutIntVal" class="text-amberCam font-bold">${state.lutIntensity}%</span>
+                </div>
+                <input type="range" min="0" max="100" value="${state.lutIntensity}" oninput="setLutIntensity(this.value)" class="cam-slider w-full">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="addCustomLut()" class="py-2 rounded-xl bg-amberCam/15 border border-amberCam/50 text-amberCam font-bold text-[11px] flex items-center justify-center gap-1 hover:bg-amberCam/25 transition">
+                    <i class="ph ph-plus"></i> Impor / Tambah
+                </button>
+                <button onclick="resetLut()" class="py-2 rounded-xl liquid-glass-light font-semibold text-[11px] text-white/80 hover:text-white transition">
+                    Reset Original
+                </button>
+            </div>`;
+    } else if (type === 'TOOLS') {
+        title.textContent = 'ALAT & KURVA ZOOM';
+        body.innerHTML = `
+            <div class="liquid-glass-light rounded-xl p-2"><svg id="curveSvg" viewBox="0 0 200 80" class="w-full h-24"></svg></div>
+            <div class="flex flex-wrap gap-1.5">
+                ${Object.keys(CURVES).map(k => `<button onclick="state.curvePreset='${k}';state.bezier=CURVES['${k}'];openSubPanel('TOOLS')" class="px-2.5 py-1 rounded-full text-[11px] ${state.curvePreset===k?'bg-amberCam text-black font-bold':'liquid-glass-light'}">${k}</button>`).join('')}
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="state.showHistogram=!state.showHistogram;document.getElementById('histogramCanvas').classList.toggle('hidden',!state.showHistogram)" class="py-2 rounded-xl liquid-glass-light font-semibold">Histogram</button>
+                <button onclick="state.showHud=!state.showHud;document.getElementById('extraHudBox').classList.toggle('hidden',!state.showHud)" class="py-2 rounded-xl liquid-glass-light font-semibold">HUD</button>
+                <button onclick="showToast('Camera ID: 0 (Main)')" class="py-2 rounded-xl liquid-glass-light font-semibold">Camera ID</button>
+            </div>`;
+        setTimeout(() => {
+            const svg = document.getElementById('curveSvg');
+            if (!svg) return;
+            const [x1, y1, x2, y2] = state.bezier;
+            svg.innerHTML = `<line x1="10" y1="70" x2="190" y2="10" stroke="rgba(255,255,255,0.2)" stroke-dasharray="4 4"/>
+                <path d="M 10 70 C ${x1*180+10} ${70-y1*60}, ${x2*180+10} ${70-y2*60}, 190 10" fill="none" stroke="#FFD60A" stroke-width="3" stroke-linecap="round"/>`;
+        }, 0);
+    } else if (type === 'WATERMARK') {
+        title.textContent = 'WATERMARK';
+        body.innerHTML = `
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                ${WM_LIST.map(w => `<button onclick="state.wmStyle='${w.id}';openSubPanel('WATERMARK')" class="px-3 py-2 rounded-xl whitespace-nowrap font-bold ${state.wmStyle===w.id?'bg-amberCam text-black':'liquid-glass-light'}">${w.label}</button>`).join('')}
+            </div>
+            <div><div class="flex justify-between font-mono mb-1"><span>Tinggi</span><span>${state.wmHeight}%</span></div>
+                <input type="range" min="60" max="140" value="${state.wmHeight}" oninput="state.wmHeight=this.value;this.previousElementSibling.lastElementChild.textContent=this.value+'%'" class="cam-slider w-full"></div>
+            <div><div class="flex justify-between font-mono mb-1"><span>Lebar</span><span>${state.wmWidth}%</span></div>
+                <input type="range" min="60" max="100" value="${state.wmWidth}" oninput="state.wmWidth=this.value;this.previousElementSibling.lastElementChild.textContent=this.value+'%'" class="cam-slider w-full"></div>`;
+    } else {
+        title.textContent = type;
+        body.innerHTML = `<div class="liquid-glass-light rounded-xl p-3 text-white/80 leading-relaxed">
+            <strong>lumixcam Pro v2.6</strong> — Antarmuka Liquid Glass dengan real-time Sinematik Tracking & Swipeable Mode Carousel.
+        </div>`;
+    }
+}
+
+function setGlassMode(m) {
+    state.glassMode = m;
+    document.body.classList.remove('glass-blur', 'glass-off');
+    if (m === 'blur') document.body.classList.add('glass-blur');
+    if (m === 'off') document.body.classList.add('glass-off');
+    openSubPanel('GLASS');
+}
+function setGlassClarity(v) {
+    state.glassClarity = v;
+    document.getElementById('clrVal').textContent = `${v}%`;
+    const blur = Math.round(4 + (v / 100) * 26);
+    const alpha = (0.78 - (v / 100) * 0.56).toFixed(2);
+    document.documentElement.style.setProperty('--glass-blur', `${blur}px`);
+    document.documentElement.style.setProperty('--glass-alpha', alpha);
+}
+function setRatio(r) {
+    state.ratio = r;
+    document.getElementById('maskTop').style.height = r === '1:1' ? '22%' : r === '4:3' ? '10%' : '0';
+    document.getElementById('maskBottom').style.height = r === '1:1' ? '22%' : r === '4:3' ? '10%' : '0';
+    openSubPanel('RATIO');
+}
+function setGuide(g) {
+    state.guide = g;
+    document.getElementById('guideGrid').classList.toggle('hidden', g !== 'GRID');
+    document.getElementById('guideLevel').classList.toggle('hidden', g !== 'LEVEL');
+    document.getElementById('guideCrosshair').classList.toggle('hidden', g !== 'CROSSHAIR');
+    openSubPanel('GUIDE');
+}
+
+// ==================== BOOT ====================
+window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('guideGrid').classList.remove('hidden');
+    initCamera();
+    selectMode('FOTO', true);
+    applyFilters();
+    requestAnimationFrame(mainLoop);
+});
+</script>
 </body>
 </html>
+```
